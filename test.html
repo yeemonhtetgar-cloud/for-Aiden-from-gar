@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pixel Memory Jar</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000;
+  --accent:#ff3b3b;
+  --jar-pixel:#ff9a9a;
+  --roll:#fff59a;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  font-family:'Press Start 2P', monospace;
+  color:var(--accent);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding-top:40px;
+}
+
+h1{font-size:24px;margin-bottom:20px;text-shadow:0 0 8px var(--accent)}
+
+.jar-stage{display:flex;flex-direction:column;align-items:center;gap:10px;position:relative}
+.pixel-jar{width:280px;height:360px;image-rendering:pixelated}
+.btn{background:var(--accent);color:#000;padding:12px 20px;border:none;cursor:pointer;font-size:16px;border-radius:6px;box-shadow:0 0 10px var(--accent)}
+.scroll-box{display:none;width:240px;background:rgba(255,255,218,0.9);color:#000;padding:12px;border-radius:6px;font-size:14px;position:absolute;top:80px;left:50%;transform:translateX(-50%);z-index:10;text-align:center}
+.scroll-box.show{display:block;animation:pop .35s ease}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+#finale{position:fixed;top:0;left:0;width:100%;height:100%;display:none;z-index:9999;background:#000;overflow:hidden}
+.final-note{width:24px;height:16px;background:#ff3b3b;position:absolute;transform-style:preserve-3d;animation:flip 1.2s forwards}
+@keyframes flip{0%{transform:rotateY(0deg)}100%{transform:rotateY(180deg)}}
+.confetti-piece{position:absolute;width:8px;height:8px;background:var(--accent);opacity:0;animation:fallPop 2s forwards}
+@keyframes fallPop{
+  0%{transform:translateY(0px) rotate(0deg); opacity:1}
+  50%{transform:translateY(200px) rotate(180deg); opacity:1}
+  100%{transform:translateY(100vh) rotate(360deg); opacity:0}
+}
+</style>
+</head>
+<body>
+<h1>MEMORY JAR</h1>
+<div class="jar-stage">
+  <svg class="pixel-jar" viewBox="0 0 100 120" id="jarSVG">
+    <rect x="20" y="6" width="60" height="6" fill="#ff4d4d"/>
+    <rect x="16" y="12" width="68" height="4" fill="#ff4d4d"/>
+    <rect x="12" y="16" width="76" height="88" fill="#ff9999"/>
+    <rect x="20" y="20" width="60" height="80" fill="#ffe6e6"/>
+  </svg>
+  <button id="openBtn" class="btn">OPEN NOTE</button>
+  <div id="scrollBox" class="scroll-box"></div>
+</div>
+<div id="finale"></div>
+<script>
+// <-- EDIT YOUR CUSTOM MESSAGES HERE -->
+let messages = [
+  "Day 1: Dear Aiden, I love how u care abt ur freinds",
+  "Day 2: Dear Aiden, I love how u never hesitate to reach out first",
+  "Day 3: Dear Aiden, I love how u r always funny and silly",
+  "Day 4: Dear Aiden, I love playing games with you",
+  "Day 5: Dear Aiden, I love yapping with u",
+  "Day 6: Dear Aiden, I love talking about our music taste",
+  "Day 7: Dear Aiden, I love how u said 'Silly goose', 'Epic sauce'",
+  "Day 8: Dear Aiden, I love looking at all those pic of ur trips u took for me",
+  "Day 9: Dear Aiden, I love that u r always honest with me",
+  "Day 10: Dear Aiden, I love ur laugh",
+  "Day 11: Dear Aiden, I love playing truth or dare with u",
+  "Day 12: Dear Aiden, I love the fact that u r there for me when i am at my lowest",
+  "Day 13: Dear Aiden, I love all those 'Good morning' & 'Good night' texts",
+  "Day 14: Dear Aiden, I love meditating with u (This one is rlly my fav actually lol)",
+  "Day 15: Dear Aiden, I love how u look",
+  "Day 16: Dear Aiden, I love how u address me ('Missy', 'Gar Chan')",
+  "Day 17: Dear Aiden, I love listening to ur voice",
+  "Day 18: Dear Aiden, I love watching all those youtube videos with you",
+  "Day 19: Dear Aiden, I love how u memorize all those country locations (that was hella impressive ngl)",
+  "Day 20: Dear Aiden, I love how u r not afraid to tell what's on ur mind",
+  "Day 21: Dear Aiden, I love how u try to parent me (lol)",
+  "Day 22: Dear Aiden, I love how u offer me to have friendship pfp",
+  "Day 23: Dear Aiden, I love how u love ur family loads",
+  "Day 24: Dear Aiden, I love the fact that u trust me completely",
+  "Day 25: Dear Aiden, I love facetiming/calling with u",
+  "Day 26: Dear Aiden, I love those serious conversation we had",
+  "Day 27: Dear Aiden, I love the way you are (it's perfect :3)",
+  "Day 28: Dear Aiden, I love how logical and mature u r",
+  "Day 29: Dear Aiden, I love how we have our own thing like percentage thing and u r being serious abt it lol",
+  "Day 30: Dear Aiden, I love you!"
+];
+
+const btn = document.getElementById('openBtn');
+const scrollBox = document.getElementById('scrollBox');
+const finale = document.getElementById('finale');
+
+btn.addEventListener('click', () => {
+  const today = new Date().toDateString();
+  const saved = JSON.parse(localStorage.getItem('memoryJar')) || { date: '', opened: 0 };
+
+  if(saved.date === today) {
+    alert("You can only open one note per day!");
+    return;
+  }
+
+  if(saved.opened >= 30) { 
+    runConfettiHeart(); 
+    return; 
+  }
+
+  scrollBox.innerText = messages[saved.opened];
+  scrollBox.classList.add('show');
+
+  saved.opened++;
+  saved.date = today;
+  localStorage.setItem('memoryJar', JSON.stringify(saved));
+
+  if(saved.opened === 30) { 
+    setTimeout(runConfettiHeart, 800); 
+  }
+});
+
+function runConfettiHeart(){
+  finale.style.display='block';
+  for(let i=0;i<250;i++){
+    let c = document.createElement('div');
+    c.className='confetti-piece';
+    c.style.left = Math.random()*window.innerWidth+'px';
+    c.style.top = Math.random()*window.innerHeight+'px';
+    c.style.background = ['#ff3b3b','#ffb3b3','#ffecb3'][Math.floor(Math.random()*3)];
+    c.style.animationDelay = Math.random()*1+'s';
+    finale.appendChild(c);
+  }
+  setTimeout(runHeart,2000);
+}
+
+function runHeart(){
+  finale.innerHTML='';
+  finale.style.display='block';
+  const heart = [
+    "..XXX....XXX..",
+    ".XXXXX..XXXXX.",
+    "XXXXXXXXXXXXX",
+    "XXXXXXXXXXXXX",
+    "XXXXXXXXXXXXX",
+    ".XXXXXXXXXXX.",
+    "..XXXXXXXXX..",
+    "....XXXXX....",
+    ".....XXX.....",
+    "......X......"
+  ];
+  let idx=0;
+  let w = 28, h = 28;
+  let offsetX = (window.innerWidth - heart[0].length*w)/2;
+  let offsetY = (window.innerHeight - heart.length*h)/2;
+  for(let r=0;r<heart.length;r++){
+    for(let c=0;c<heart[r].length;c++){
+      if(heart[r][c]==='X'){
+        let note = document.createElement('div');
+        note.className='final-note';
+        note.style.left=(c*w+offsetX)+'px';
+        note.style.top=(r*h+offsetY)+'px';
+        note.style.animationDelay=(idx*0.05)+'s';
+        finale.appendChild(note);
+        idx++;
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>
